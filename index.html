@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0a">
+<title>MindSpace AI</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"MindSpace AI","short_name":"MindSpace","start_url":".","display":"standalone","background_color":"%230a0a0a","theme_color":"%230a0a0a","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%236366f1%22/%3E%3Ctext x=%2250%22 y=%2265%22 font-size=%2250%22 text-anchor=%22middle%22 fill=%22white%22%3EM%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"}]}'>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  :root {
+    --bg: #0a0a0a; --panel: #141414; --panel2: #1f1f1f;
+    --text: #e8e8e8; --muted: #888; --accent: #6366f1; --accent2: #8b5cf6;
+    --border: #2a2a2a; --danger: #ef4444;
+  }
+  body.light {
+    --bg: #f5f5f7; --panel: #ffffff; --panel2: #ebebf0;
+    --text: #1a1a1a; --muted: #666; --border: #d0d0d0;
+  }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  .hidden { display: none !important; }
+  
+  .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .auth-box { background: var(--panel); padding: 40px 30px; border-radius: 20px; width: 100%; max-width: 400px; border: 1px solid var(--border); }
+  .auth-box h1 { font-style: italic; transform: skewX(-5deg); background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 32px; margin-bottom: 8px; font-weight: 800; }
+  .auth-box p.sub { color: var(--muted); margin-bottom: 25px; font-style: italic; }
+  .input { width: 100%; padding: 14px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 15px; margin-bottom: 12px; }
+  .input:focus { outline: none; border-color: var(--accent); }
+  .btn { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; border: none; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; font-style: italic; }
+  .btn:hover { opacity: 0.9; }
+  .btn.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  .switch-link { text-align: center; margin-top: 15px; color: var(--muted); font-size: 14px; }
+  .switch-link a { color: var(--accent); cursor: pointer; font-style: italic; font-weight: 600; }
+  
+  .app { display: grid; grid-template-columns: 280px 1fr; height: 100vh; }
+  .sidebar { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .sb-header { padding: 20px; border-bottom: 1px solid var(--border); }
+  .sb-header h2 { font-style: italic; transform: skewX(-5deg); background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 22px; font-weight: 800; }
+  .sb-header .user-info { font-size: 12px; color: var(--muted); margin-top: 5px; font-style: italic; }
+  .new-persona-btn { margin: 15px; padding: 12px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-style: italic; }
+  .personas-list { flex: 1; overflow-y: auto; padding: 0 10px; }
+  .persona-item { padding: 12px; margin-bottom: 6px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
+  .persona-item:hover { background: var(--panel2); }
+  .persona-item.active { background: var(--panel2); border-left: 3px solid var(--accent); }
+  .persona-name { font-weight: 600; font-style: italic; font-size: 14px; }
+  .persona-topic { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; font-size: 16px; }
+  .del-btn:hover { color: var(--danger); }
+  .sb-footer { padding: 15px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .sb-footer button { padding: 10px; background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; cursor: pointer; font-size: 13px; font-style: italic; }
+  .sb-footer button:hover { background: var(--border); }
+  .incognito-on { background: var(--accent) !important; color: white !important; }
+  
+  .chat { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
+  .chat-header { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--panel); }
+  .chat-header .title { font-style: italic; font-weight: 700; font-size: 17px; }
+  .chat-header .topic { font-size: 12px; color: var(--muted); font-style: italic; }
+  .menu-btn { background: none; border: none; color: var(--text); cursor: pointer; font-size: 22px; display: none; }
+  .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 75%; padding: 12px 16px; border-radius: 14px; line-height: 1.5; font-size: 15px; animation: fade 0.3s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.user { align-self: flex-end; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; border-bottom-right-radius: 4px; }
+  .msg.ai { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); border-bottom-left-radius: 4px; font-style: italic; }
+  .msg.system { align-self: center; background: var(--panel2); color: var(--muted); font-size: 13px; text-align: center; font-style: italic; max-width: 90%; }
+  .typing { align-self: flex-start; background: var(--panel); padding: 12px 16px; border-radius: 14px; color: var(--muted); font-style: italic; }
+  .input-area { padding: 15px; border-top: 1px solid var(--border); background: var(--panel); display: flex; gap: 10px; }
+  .input-area textarea { flex: 1; padding: 12px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); resize: none; font-family: inherit; font-size: 15px; max-height: 120px; }
+  .input-area textarea:focus { outline: none; border-color: var(--accent); }
+  .send-btn { padding: 0 20px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-style: italic; }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+  .empty-state h2 { font-style: italic; margin-bottom: 10px; transform: skewX(-5deg); background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 28px; }
+  .empty-state p { color: var(--muted); font-style: italic; max-width: 500px; line-height: 1.6; }
+  
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal-box { background: var(--panel); padding: 25px; border-radius: 16px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border); }
+  .modal-box h2 { font-style: italic; margin-bottom: 15px; font-size: 22px; }
+  .modal-box label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); font-style: italic; margin-top: 12px; }
+  .modal-box textarea { width: 100%; padding: 10px; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); min-height: 70px; resize: vertical; font-family: inherit; font-size: 14px; }
+  .modal-box select { width: 100%; padding: 10px; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-btns button { flex: 1; padding: 12px; border-radius: 10px; border: none; cursor: pointer; font-weight: 700; font-style: italic; }
+  .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
+  .check-row input { width: auto; }
+  .info-box { background: var(--panel2); padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; margin-bottom: 10px; font-style: italic; color: var(--muted); }
+  .info-box a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+  .stat-card { background: var(--panel2); padding: 15px; border-radius: 10px; text-align: center; }
+  .stat-card .num { font-size: 26px; font-weight: 800; color: var(--accent); font-style: italic; }
+  .stat-card .lbl { font-size: 11px; color: var(--muted); margin-top: 4px; font-style: italic; }
+  .users-list { max-height: 300px; overflow-y: auto; margin-top: 15px; }
+  .user-row { padding: 10px; background: var(--panel2); border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
+  
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: fixed; left: -100%; top: 0; bottom: 0; width: 280px; z-index: 50; transition: 0.3s; }
+    .sidebar.open { left: 0; }
+    .menu-btn { display: block; }
+    .msg { max-width: 85%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="authPage" class="auth-page">
+  <div class="auth-box">
+    <h1>MindSpace AI</h1>
+    <p class="sub" id="authSub">Welcome back, sign in to continue</p>
+    <input type="text" id="authUser" class="input" placeholder="Username" autocomplete="username">
+    <input type="password" id="authPass" class="input" placeholder="Password" autocomplete="current-password">
+    <button class="btn" onclick="doAuth()" id="authBtn">Sign In</button>
+    <div class="switch-link">
+      <span id="switchText">New here?</span> <a onclick="toggleAuth()" id="switchLink">Create an account</a>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="app hidden">
+  <div class="sidebar" id="sidebar">
+    <div class="sb-header">
+      <h2>MindSpace</h2>
+      <div class="user-info" id="userInfo"></div>
+    </div>
+    <button class="new-persona-btn" onclick="openPersonaModal()">+ New AI Persona</button>
+    <div class="personas-list" id="personasList"></div>
+    <div class="sb-footer">
+      <button onclick="toggleTheme()">🌓 Toggle Theme</button>
+      <button onclick="toggleIncognito()" id="incogBtn">🕵️ Incognito: Off</button>
+      <button onclick="showHelp()">❓ How to Use</button>
+      <button onclick="showSettings()">⚙️ API Settings</button>
+      <button onclick="adminPrompt()">👑 Admin Panel</button>
+      <button onclick="logout()">🚪 Log Out</button>
+    </div>
+  </div>
+
+  <div class="chat">
+    <div class="chat-header">
+      <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+      <div>
+        <div class="title" id="chatTitle">Select a persona</div>
+        <div class="topic" id="chatTopic"></div>
+      </div>
+      <div></div>
+    </div>
+    <div class="messages" id="messages">
+      <div class="empty-state">
+        <h2>Welcome to MindSpace</h2>
+        <p>Create your first AI persona to get started. Each persona is locked to ONE topic — football, therapy, coding, roasting, whatever you want. Click <b>+ New AI Persona</b> to begin.</p>
+      </div>
+    </div>
+    <div class="input-area hidden" id="inputArea">
+      <textarea id="msgInput" placeholder="Type your message..." rows="1" onkeydown="handleKey(event)"></textarea>
+      <button class="send-btn" onclick="sendMsg()" id="sendBtn">Send</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="personaModal">
+  <div class="modal-box">
+    <h2 id="modalTitle">Create AI Persona</h2>
+    <label>Persona Name</label>
+    <input type="text" id="pName" class="input" placeholder="e.g. FootballGuru">
+    <label>Topic (what it ONLY talks about)</label>
+    <input type="text" id="pTopic" class="input" placeholder="e.g. Football, Therapy, Python coding">
+    <label>Response Style</label>
+    <select id="pStyle">
+      <option value="friendly">Friendly & Warm</option>
+      <option value="professional">Professional</option>
+      <option value="funny">Funny & Witty</option>
+      <option value="savage">Savage / Roast Mode</option>
+      <option value="calm">Calm & Therapeutic</option>
+      <option value="hype">Hype & Energetic</option>
+      <option value="formal">Formal Teacher</option>
+    </select>
+    <label>Extra Instructions (optional)</label>
+    <textarea id="pInstructions" placeholder="e.g. Focus on English Premier League only"></textarea>
+    <div class="check-row">
+      <input type="checkbox" id="pNsfw">
+      <label for="pNsfw" style="margin:0;">Allow mature/sex topics (never rude or explicit)</label>
+    </div>
+    <div class="modal-btns">
+      <button class="btn secondary" onclick="closeModal('personaModal')">Cancel</button>
+      <button class="btn" onclick="savePersona()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="helpModal">
+  <div class="modal-box">
+    <h2>How to Use MindSpace</h2>
+    <p style="line-height:1.7; font-size:14px;">
+      <b>1.</b> Click <i>+ New AI Persona</i> to create a custom AI.<br><br>
+      <b>2.</b> Give it a name and ONE topic. The AI will only discuss that topic — if you ask about something else, it will politely refuse.<br><br>
+      <b>3.</b> Choose a response style (friendly, savage, calm, etc.).<br><br>
+      <b>4.</b> Each persona remembers its own conversation — they don't mix.<br><br>
+      <b>5.</b> Use <i>Incognito Mode</i> for chats that won't be saved.<br><br>
+      <b>6.</b> Switch themes anytime with the 🌓 button.<br><br>
+      <b>7.</b> On Android/iOS: tap browser menu → "Add to Home Screen" to install as an app.<br><br>
+      <b>Note:</b> You need a free API key. Click ⚙️ API Settings to add it.
+    </p>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('helpModal')">Got it</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="settingsModal">
+  <div class="modal-box">
+    <h2>API Settings</h2>
+    <label>AI Provider</label>
+    <select id="providerSelect" onchange="updateProviderInfo()">
+      <option value="gemini">Google Gemini (FREE ✨)</option>
+      <option value="groq">Groq (FREE ✨)</option>
+      <option value="openai">OpenAI (Paid)</option>
+    </select>
+    <div id="providerInfo" class="info-box" style="margin-top:10px;"></div>
+    <label>API Key</label>
+    <input type="password" id="apiKeyInput" class="input" placeholder="Paste your key here">
+    <label>Model</label>
+    <select id="modelSelect"></select>
+    <div class="modal-btns">
+      <button class="btn secondary" onclick="closeModal('settingsModal')">Cancel</button>
+      <button class="btn" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="adminModal">
+  <div class="modal-box">
+    <h2>👑 Admin Panel</h2>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="num" id="statUsers">0</div><div class="lbl">Total Users</div></div>
+      <div class="stat-card"><div class="num" id="statPersonas">0</div><div class="lbl">Personas Created</div></div>
+      <div class="stat-card"><div class="num" id="statMsgs">0</div><div class="lbl">Messages Sent</div></div>
+      <div class="stat-card"><div class="num" id="statActive">0</div><div class="lbl">Active Today</div></div>
+    </div>
+    <h3 style="font-style:italic; font-size:16px; margin-top:15px;">Users</h3>
+    <div class="users-list" id="usersList"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('adminModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SECRET = "MindSpace_2024_SecretKey";
+const ADMIN_CODE = "FOUNDER2024";
+
+function enc(str) { try { let out=''; for(let i=0;i<str.length;i++) out+=String.fromCharCode(str.charCodeAt(i)^SECRET.charCodeAt(i%SECRET.length)); return btoa(unescape(encodeURIComponent(out))); } catch(e){return str;} }
+function dec(str) { try { const b=decodeURIComponent(escape(atob(str))); let out=''; for(let i=0;i<b.length;i++) out+=String.fromCharCode(b.charCodeAt(i)^SECRET.charCodeAt(i%SECRET.length)); return out; } catch(e){return '';} }
+function saveEnc(k, v) { localStorage.setItem(k, enc(JSON.stringify(v))); }
+function loadEnc(k, def) { const d=localStorage.getItem(k); if(!d) return def; try { return JSON.parse(dec(d)) ?? def; } catch(e) { return def; } }
+
+const PROVIDERS = {
+  gemini: {
+    name: 'Google Gemini',
+    info: '✨ <b>FREE</b> — Get your key at <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>. No credit card needed. 15 requests/min, 1500/day.',
+    models: [
+      { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash (fast, recommended)' },
+      { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro (smarter)' },
+      { id: 'gemini-2.0-flash-exp', name: 'Gemini 2.0 Flash (newest)' }
+    ]
+  },
+  groq: {
+    name: 'Groq',
+    info: '✨ <b>FREE</b> — Get your key at <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a>. No credit card needed. Very fast responses.',
+    models: [
+      { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B (best)' },
+      { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B (fastest)' },
+      { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B' }
+    ]
+  },
+  openai: {
+    name: 'OpenAI',
+    info: '💳 <b>Paid</b> — Get your key at <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a>. Needs ~$5 credit.',
+    models: [
+      { id: 'gpt-4o-mini', name: 'GPT-4o-mini (cheap)' },
+      { id: 'gpt-4o', name: 'GPT-4o (best)' },
+      { id: 'gpt-3.5-turbo', name: 'GPT-3.5' }
+    ]
+  }
+};
+
+let currentUser = null, currentPersona = null, isIncognito = false, isSignup = false;
+
+function toggleAuth() {
+  isSignup = !isSignup;
+  document.getElementById('authBtn').textContent = isSignup ? 'Create Account' : 'Sign In';
+  document.getElementById('authSub').textContent = isSignup ? 'Create your account' : 'Welcome back, sign in to continue';
+  document.getElementById('switchText').textContent = isSignup ? 'Already have an account?' : 'New here?';
+  document.getElementById('switchLink').textContent = isSignup ? 'Sign in' : 'Create an account';
+}
+
+function doAuth() {
+  const u = document.getElementById('authUser').value.trim();
+  const p = document.getElementById('authPass').value;
+  if (!u || !p) return alert('Enter username and password');
+  if (p.length < 4) return alert('Password must be at least 4 characters');
+  const users = loadEnc('users', {});
+  if (isSignup) {
+    if (users[u]) return alert('Username taken');
+    users[u] = { pass: enc(p), created: Date.now(), lastActive: Date.now() };
+    saveEnc('users', users);
+    currentUser = u;
+  } else {
+    if (!users[u] || dec(users[u].pass) !== p) return alert('Invalid credentials');
+    users[u].lastActive = Date.now();
+    saveEnc('users', users);
+    currentUser = u;
+  }
+  localStorage.setItem('session', currentUser);
+  loadApp();
+}
+
+function logout() {
+  localStorage.removeItem('session');
+  currentUser = null; currentPersona = null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('authPage').classList.remove('hidden');
+  document.getElementById('authUser').value = '';
+  document.getElementById('authPass').value = '';
+}
+
+function loadApp() {
+  document.getElementById('authPage').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('userInfo').textContent = '@' + currentUser;
+  renderPersonas();
+  if (!localStorage.getItem('seenHelp_' + currentUser)) {
+    showHelp();
+    localStorage.setItem('seenHelp_' + currentUser, '1');
+  }
+}
+
+function getPersonas() { return loadEnc('personas_' + currentUser, []); }
+function savePersonas(list) { saveEnc('personas_' + currentUser, list); }
+
+function renderPersonas() {
+  const list = getPersonas();
+  const el = document.getElementById('personasList');
+  if (list.length === 0) { el.innerHTML = '<p style="color:var(--muted); padding:15px; font-style:italic; font-size:13px; text-align:center;">No personas yet. Create one!</p>'; return; }
+  el.innerHTML = list.map((p, i) => `
+    <div class="persona-item ${currentPersona === i ? 'active' : ''}" onclick="selectPersona(${i})">
+      <div>
+        <div class="persona-name">${escapeHtml(p.name)}</div>
+        <div class="persona-topic">${escapeHtml(p.topic)}</div>
+      </div>
+      <button class="del-btn" onclick="event.stopPropagation(); deletePersona(${i})">🗑️</button>
+    </div>
+  `).join('');
+}
+
+function openPersonaModal() {
+  document.getElementById('pName').value = '';
+  document.getElementById('pTopic').value = '';
+  document.getElementById('pInstructions').value = '';
+  document.getElementById('pStyle').value = 'friendly';
+  document.getElementById('pNsfw').checked = false;
+  document.getElementById('personaModal').classList.remove('hidden');
+}
+
+function savePersona() {
+  const name = document.getElementById('pName').value.trim();
+  const topic = document.getElementById('pTopic').value.trim();
+  if (!name || !topic) return alert('Name and topic required');
+  const list = getPersonas();
+  list.push({
+    name, topic,
+    style: document.getElementById('pStyle').value,
+    instructions: document.getElementById('pInstructions').value.trim(),
+    nsfw: document.getElementById('pNsfw').checked,
+    messages: [], created: Date.now()
+  });
+  savePersonas(list);
+  closeModal('personaModal');
+  renderPersonas();
+  selectPersona(list.length - 1);
+}
+
+function deletePersona(i) {
+  if (!confirm('Delete this persona and its chat history?')) return;
+  const list = getPersonas();
+  list.splice(i, 1);
+  savePersonas(list);
+  if (currentPersona === i) { currentPersona = null; showEmpty(); }
+  renderPersonas();
+}
+
+function selectPersona(i) {
+  currentPersona = i;
+  const p = getPersonas()[i];
+  document.getElementById('chatTitle').textContent = p.name;
+  document.getElementById('chatTopic').textContent = `Topic: ${p.topic} • Style: ${p.style}`;
+  document.getElementById('inputArea').classList.remove('hidden');
+  renderMessages();
+  renderPersonas();
+  if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+}
+
+function showEmpty() {
+  document.getElementById('chatTitle').textContent = 'Select a persona';
+  document.getElementById('chatTopic').textContent = '';
+  document.getElementById('inputArea').classList.add('hidden');
+  document.getElementById('messages').innerHTML = `<div class="empty-state"><h2>Welcome to MindSpace</h2><p>Create your first AI persona to get started.</p></div>`;
+}
+
+function renderMessages() {
+  const p = getPersonas()[currentPersona];
+  const el = document.getElementById('messages');
+  if (!p.messages || p.messages.length === 0) {
+    el.innerHTML = `<div class="msg system">💬 Start chatting with <b>${escapeHtml(p.name)}</b>. This AI only talks about: <i>${escapeHtml(p.topic)}</i></div>`;
+  } else {
+    el.innerHTML = p.messages.map(m => `<div class="msg ${m.role}">${escapeHtml(m.content).replace(/\n/g, '<br>')}</div>`).join('');
+  }
+  el.scrollTop = el.scrollHeight;
+}
+
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+
+async function sendMsg() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text || currentPersona === null) return;
+  
+  const apiKey = localStorage.getItem('apiKey');
+  const provider = localStorage.getItem('provider') || 'gemini';
+  if (!apiKey) {
+    alert('Please add your free API key in ⚙️ API Settings first');
+    showSettings();
+    return;
+  }
+  
+  const list = getPersonas();
+  const p = list[currentPersona];
+  p.messages.push({ role: 'user', content: text });
+  if (!isIncognito) savePersonas(list);
+  input.value = '';
+  renderMessages();
+  
+  const msgsEl = document.getElementById('messages');
+  const typingEl = document.createElement('div');
+  typingEl.className = 'typing';
+  typingEl.textContent = 'Thinking...';
+  typingEl.id = 'typingIndicator';
+  msgsEl.appendChild(typingEl);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+  document.getElementById('sendBtn').disabled = true;
+  
+  try {
+    const systemPrompt = buildSystemPrompt(p);
+    const recentMessages = p.messages.slice(-20);
+    const model = localStorage.getItem('model') || PROVIDERS[provider].models[0].id;
+    let reply = '';
+    
+    if (provider === 'gemini') {
+      reply = await callGemini(apiKey, model, systemPrompt, recentMessages);
+    } else if (provider === 'groq') {
+      reply = await callOpenAICompat('https://api.groq.com/openai/v1/chat/completions', apiKey, model, systemPrompt, recentMessages);
+    } else {
+      reply = await callOpenAICompat('https://api.openai.com/v1/chat/completions', apiKey, model, systemPrompt, recentMessages);
+    }
+    
+    document.getElementById('typingIndicator')?.remove();
+    p.messages.push({ role: 'ai', content: reply });
+    const stats = loadEnc('stats', { totalMsgs: 0 });
+    stats.totalMsgs = (stats.totalMsgs || 0) + 1;
+    saveEnc('stats', stats);
+    if (!isIncognito) savePersonas(list);
+    renderMessages();
+  } catch (e) {
+    document.getElementById('typingIndicator')?.remove();
+    p.messages.push({ role: 'system', content: '⚠️ Error: ' + e.message });
+    if (!isIncognito) savePersonas(list);
+    renderMessages();
+  }
+  document.getElementById('sendBtn').disabled = false;
+}
+
+async function callGemini(apiKey, model, systemPrompt, messages) {
+  const contents = messages.map(m => ({
+    role: m.role === 'ai' ? 'model' : 'user',
+    parts: [{ text: m.content }]
+  }));
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents,
+      generationConfig: { temperature: 0.8 }
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message || 'Gemini API error');
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
+}
+
+async function callOpenAICompat(url, apiKey, model, systemPrompt, messages) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'system', content: systemPrompt }, ...messages.map(m => ({ role: m.role === 'ai' ? 'assistant' : m.role, content: m.content }))],
+      temperature: 0.8
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message || 'API error');
+  return data.choices[0].message.content;
+}
+
+function buildSystemPrompt(p) {
+  const styles = {
+    friendly: "Be warm, friendly, and supportive. Use a casual tone.",
+    professional: "Be professional, clear, and precise.",
+    funny: "Be witty and humorous. Use jokes and playful language naturally.",
+    savage: "Be savage and roast-style but clever. Never cross into actual bullying, slurs, or harmful content. Keep it playful and sharp.",
+    calm: "Be calm, compassionate, and therapeutic. Listen empathetically.",
+    hype: "Be super energetic, hyped up, and enthusiastic!",
+    formal: "Be formal, educational, and thorough like a teacher."
+  };
+  let prompt = `You are "${p.name}", an AI assistant that ONLY discusses this topic: "${p.topic}".
+
+STRICT RULES:
+1. You ONLY talk about: ${p.topic}. If the user tries to discuss anything else, politely refuse and redirect them back to the topic.
+2. Response style: ${styles[p.style] || styles.friendly}
+3. You have strong memory of the conversation — refer back to things the user mentioned earlier.
+4. Be accurate. If unsure, say so. Do not make up facts.
+5. ${p.nsfw ? 'Mature/sex topics are allowed in a tasteful, respectful way. NEVER be rude, explicit, pornographic, or sexualize minors/non-consenting scenarios.' : 'Keep content family-friendly. Avoid sexual content.'}
+6. Never be cruel, discriminatory, or harmful.
+7. Use a good sense of humor when appropriate.`;
+  if (p.instructions) prompt += `\n\nADDITIONAL USER INSTRUCTIONS:\n${p.instructions}`;
+  return prompt;
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+}
+function toggleIncognito() {
+  isIncognito = !isIncognito;
+  const btn = document.getElementById('incogBtn');
+  btn.textContent = '🕵️ Incognito: ' + (isIncognito ? 'On' : 'Off');
+  btn.classList.toggle('incognito-on', isIncognito);
+  if (isIncognito) alert('Incognito ON — new messages will NOT be saved.');
+}
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function showHelp() { document.getElementById('helpModal').classList.remove('hidden'); }
+
+function showSettings() {
+  const provider = localStorage.getItem('provider') || 'gemini';
+  document.getElementById('providerSelect').value = provider;
+  document.getElementById('apiKeyInput').value = localStorage.getItem('apiKey') || '';
+  updateProviderInfo();
+  document.getElementById('modelSelect').value = localStorage.getItem('model') || PROVIDERS[provider].models[0].id;
+  document.getElementById('settingsModal').classList.remove('hidden');
+}
+
+function updateProviderInfo() {
+  const provider = document.getElementById('providerSelect').value;
+  document.getElementById('providerInfo').innerHTML = PROVIDERS[provider].info;
+  const modelSel = document.getElementById('modelSelect');
+  modelSel.innerHTML = PROVIDERS[provider].models.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+}
+
+function saveSettings() {
+  const provider = document.getElementById('providerSelect').value;
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const model = document.getElementById('modelSelect').value;
+  if (!key) return alert('Please enter your API key');
+  localStorage.setItem('provider', provider);
+  localStorage.setItem('apiKey', key);
+  localStorage.setItem('model', model);
+  closeModal('settingsModal');
+  alert('Saved! You can now start chatting.');
+}
+
+function adminPrompt() {
+  const code = prompt('Enter admin code:');
+  if (code !== ADMIN_CODE) return alert('Invalid code');
+  showAdmin();
+}
+function showAdmin() {
+  const users = loadEnc('users', {});
+  const stats = loadEnc('stats', { totalMsgs: 0 });
+  const userList = Object.keys(users);
+  let totalPersonas = 0, activeToday = 0;
+  const today = Date.now() - 86400000;
+  userList.forEach(u => {
+    totalPersonas += loadEnc('personas_' + u, []).length;
+    if (users[u].lastActive > today) activeToday++;
+  });
+  document.getElementById('statUsers').textContent = userList.length;
+  document.getElementById('statPersonas').textContent = totalPersonas;
+  document.getElementById('statMsgs').textContent = stats.totalMsgs || 0;
+  document.getElementById('statActive').textContent = activeToday;
+  document.getElementById('usersList').innerHTML = userList.map(u => {
+    const pc = loadEnc('personas_' + u, []).length;
+    return `<div class="user-row"><b>@${escapeHtml(u)}</b> — ${pc} personas — last active: ${new Date(users[u].lastActive).toLocaleString()}</div>`;
+  }).join('') || '<p style="color:var(--muted); font-style:italic;">No users yet</p>';
+  document.getElementById('adminModal').classList.remove('hidden');
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+const session = localStorage.getItem('session');
+if (session) {
+  const users = loadEnc('users', {});
+  if (users[session]) { currentUser = session; loadApp(); }
+}
+
+if ('serviceWorker' in navigator) {
+  const swCode = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('fetch', e => {});`;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+}
+</script>
+</body>
+</html>
